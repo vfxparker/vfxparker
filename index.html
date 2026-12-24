@@ -630,7 +630,7 @@ if(names.length>1 && !reduced) document.fonts.ready.then(()=>{
     const timing={duration:510,easing:'cubic-bezier(.65,0,.35,1)'};
     before.animate([{transform:'translateY(0)'},{transform:'translateY(-110%)'}],timing).onfinish=()=>before.hidden=true;
     next.animate([{transform:'translateY(110%)'},{transform:'translateY(0)'}],timing);
-  },2300);
+  },1800);
 });
 // Content and links work independently of the optional scroll helper.
 let lenis=null;
