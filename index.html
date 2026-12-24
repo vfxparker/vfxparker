@@ -13,7 +13,8 @@ const profile = {
   showFirst: 4,
   name: "Parker Bierer",
   role: "Video Editor",
-  facts: ["17 yrs old", "MST timezone", "70M+ views", "20+ creators"],
+  facts: ["3 years experience", "MST timezone", "17 yrs old", "70 videos edited"],
+  heroStats: ["70M+ views", "20+ creators"],
   // Hero wording and creator keys, in rotation order
   headline: ["I specialize in", "sports", "IRL", "and", "gaming", "videos."],
   rotation: ["tristan-jass", "zackttg", "pb_blake", "julien-azelart", "jiedel", "mcdeezy", "supefron"],
@@ -504,7 +505,15 @@ figure{background:#111111;border:0;box-shadow:none}
 .fact,.fact:hover,.fact:focus-visible{border:1px solid transparent;border-top-color:#ffffff35;box-shadow:inset 0 1px 0 #ffffff20,0 5px 15px #0003;}
 .more{display:block;width:max-content;margin-inline:auto;align-self:center;justify-self:center;}
 </style>
-</head>
+<style>
+#rest .clip{display:flow-root}
+@media(max-width:860px){.facts{width:min(100%,570px)}}
+@media(max-width:350px){.fact:nth-child(3){margin-right:0}.fact:nth-child(4){margin-left:0}}
+.hero-stats{display:flex;justify-content:center;align-items:center;gap:10px;color:#a5a5aa;font-size:13px;font-weight:500;letter-spacing:-.02em;margin:8px 0 0;line-height:20px;animation-delay:.2s}.hero-stats .dot{color:#626267}.hero .hero-stats+.btn{margin-top:24px}
+</style>
+<style>
+.analytics-settings{text-align:center;padding:8px 16px 16px}.analytics-settings button{font:inherit;font-size:11px;color:#999;background:none;border:0;cursor:pointer;text-decoration:underline}.analytics-panel{position:fixed;bottom:16px;right:16px;z-index:9999;width:min(330px,calc(100vw - 32px));padding:16px;background:#171717;color:#eee;border:1px solid #333;border-radius:14px;box-shadow:0 8px 30px #0006;font:inherit;font-size:13px}.analytics-panel p{margin:0 0 12px;line-height:1.5}.analytics-panel button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #444;background:#222;color:#fff;cursor:pointer}.analytics-panel .analytics-actions{display:flex;gap:8px;flex-wrap:wrap}.analytics-panel[hidden]{display:none}
+</style></head>
 <body id="top">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="squircle" clipPathUnits="objectBoundingBox">
       <path d="M0.5,0 C0.67,0 0.81,0 0.905,0.095 C1,0.19 1,0.33 1,0.5 C1,0.67 1,0.81 0.905,0.905 C0.81,1 0.67,1 0.5,1 C0.33,1 0.19,1 0.095,0.905 C0,0.81 0,0.67 0,0.5 C0,0.33 0,0.19 0.095,0.095 C0.19,0 0.33,0 0.5,0 Z"/>
@@ -514,6 +523,7 @@ figure{background:#111111;border:0;box-shadow:none}
     <div class="identity"><img src="textured.png" width="54" height="54" alt=""><div><b></b><small></small></div></div>
     <h1 class="proof"><span></span> <strong><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M5 5l14 14M5 19 19 5M2 10Q11 11 10 2M14 22Q13 13 22 14"/></svg><span></span></strong>, <strong><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4Z"/></svg><span></span></strong>, <br><span></span> <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 5h12q3 0 4 9t-6 2H8q-7 7-6-2T6 5Z"/><path d="M6 11h4M8 9v4M15 12h.1M18 10h.1"/></svg><span></span></strong> <span></span></h1>
     <p class="line">I’ve edited videos for <span class="roll" aria-live="off"></span></p>
+    <p class="hero-stats" aria-label="Career highlights"></p>
     <a class="btn x" target="_blank" rel="noopener">Contact me</a>
   </section>
   <section aria-label="Selected videos" id="work">
@@ -553,6 +563,7 @@ figure{background:#111111;border:0;box-shadow:none}
       </a>
     </div>
   </div>
+<div class="analytics-settings"><button type="button" id="analytics-choice">Analytics preferences</button></div>
 </footer><script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
 <script>
 const localFiles = {};
@@ -594,6 +605,7 @@ emailButton.onclick=async()=>{
     try{copied=document.execCommand('copy')}catch{}
     if(copied)selection.removeAllRanges();
   }
+  if(copied)window.portfolioEvent?.('email_copy');
   note.textContent=copied?'Email copied':'Email selected — copy manually';
   note.classList.add('show');
   clearTimeout(feedback);
@@ -716,6 +728,7 @@ more.onclick=async event=>{
   const opening=more.getAttribute('aria-expanded')!=='true';
   if(opening)await Promise.race([loaded,new Promise(resolve=>setTimeout(resolve,150))]);
   more.setAttribute('aria-expanded',String(opening));
+  window.portfolioEvent?.(opening?'see_more':'see_less');
   more.querySelector('.face span').textContent=opening?'See less':'See more';
   rest.inert=!opening;
   const height=grid.offsetHeight+parseFloat(getComputedStyle(grid).marginTop);
@@ -739,14 +752,16 @@ more.onclick=async event=>{
       [{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-8px)'}],
       {duration:opening?360:290,delay:opening?60+Math.min(i,5)*60:Math.min(140,(cards.length-i-1)*45),easing:'ease',fill:'both'}));
     const track=()=>{
-      if(!follow||slide.playState!=='running')return;
+      if(slide.playState!=='running')return;
+      lenis?.resize();
+      if(!follow){requestAnimationFrame(track);return;}
       const ratio=rest.getBoundingClientRect().height/Math.max(1,height);
       const y=initial+shift*(opening?ratio:1-ratio);
       if(lenis)lenis.scrollTo(y,{immediate:true,force:true});else scrollTo(0,y);
       requestAnimationFrame(track);
     };
-    if(follow)requestAnimationFrame(track);
-    await Promise.all([slide,...anims].map(animation=>animation.finished));
+    requestAnimationFrame(track);
+    await Promise.allSettled([slide,...anims].map(animation=>animation.finished));
     rest.style.height=end;
     for(const animation of [slide,...anims])animation.cancel();
   }else rest.style.height=end;
@@ -756,6 +771,8 @@ more.onclick=async event=>{
   }
   listener.abort();
   lenis?.resize();
+  refreshBlocks();
+  solve();bodies.forEach(paint);
   document.documentElement.style.overflowAnchor='';
   busy=false;
   if(opening && keyboard && document.activeElement===more)cards[0].focus({preventScroll:true});
@@ -792,14 +809,18 @@ function twirl(b,amount){
 function paint(b){
   b.el.style.transform='translate3d('+(b.x-b.homeX)+'px,'+(b.y-b.homeY)+'px,0) rotate('+b.angle+'deg)';
 }
-function resizeArena(){
+function refreshBlocks(){
   const box=playground.getBoundingClientRect();
-  width=box.width;height=box.height;
-  if(!width)return;
   blocks=[...document.querySelectorAll('#contact h2,#contact .btn,#contact .label,#contact .contact-sub')].map(el=>{
     const r=el.getBoundingClientRect();
     return {x:r.left-box.left+r.width/2,y:r.top-box.top+r.height/2,w:r.width/2+3,h:r.height/2+3,vx:0,vy:0,fixed:true};
   });
+  }
+function resizeArena(){
+  const box=playground.getBoundingClientRect();
+  width=box.width;height=box.height;
+  if(!width||!height)return;
+  refreshBlocks();
   for(const b of bodies){
     const e=b.el;
     b.homeX=e.offsetLeft+e.offsetWidth/2;b.homeY=e.offsetTop+e.offsetHeight/2;
@@ -851,6 +872,7 @@ function solve(){
   }
 }
 function step(now){
+  refreshBlocks();
   let remaining=clamp((now-previous)/1000,0,.05);previous=now;
   while(remaining>0){
     const dt=Math.min(remaining,1/120);
@@ -879,6 +901,7 @@ function start(){
   if(!frame){previous=performance.now();frame=requestAnimationFrame(step)}
 }
 function kick(b,vx,vy){
+  refreshBlocks();
   if(reduced){b.x+=vx/28;b.y+=vy/28;solve();bodies.forEach(paint);return}
   b.vx=vx;b.vy=vy;twirl(b,.45*vx-.38*vy);start();
 }
@@ -886,6 +909,7 @@ for(const b of bodies){
   const e=b.el;
   e.onpointerdown=ev=>{
     if(ev.button!==0||b.drag)return;
+    refreshBlocks();
     e.setPointerCapture(ev.pointerId);
     b.drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,t:performance.now(),dist:0};
     e.style.zIndex=3;b.vx=b.vy=b.spin=0;
@@ -895,6 +919,7 @@ for(const b of bodies){
   e.onpointermove=ev=>{
     const d=b.drag;
     if(!d||ev.pointerId!==d.id)return;
+    refreshBlocks();
     const dx=ev.clientX-d.x,dy=ev.clientY-d.y,now=performance.now();
     const dt=Math.max(.008,(now-d.t)/1000);
     d.dist+=Math.hypot(dx,dy);
@@ -929,7 +954,8 @@ for(const b of bodies){
 }
 document.fonts.ready.then(()=>{
   resizeArena();
-  new ResizeObserver(resizeArena).observe(playground);
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeArena).observe(playground);
+  else window.addEventListener('resize',resizeArena);
 });
 
 // Reveal each item once, avoiding transforms on the moving tags.
@@ -970,5 +996,37 @@ if(profile.footerVideo && !reduced && !navigator.connection?.saveData){
 </script>
 
 
-<script>document.addEventListener('pointermove',e=>{const f=e.target.closest?.('.frame');if(!f||e.pointerType==='touch')return;const r=f.getBoundingClientRect();f.style.setProperty('--surface-x',((e.clientX-r.left)/r.width*100)+'%')},{passive:true});</script></body>
+<script>document.addEventListener('pointermove',e=>{const f=e.target.closest?.('.frame');if(!f||e.pointerType==='touch')return;const r=f.getBoundingClientRect();f.style.setProperty('--surface-x',((e.clientX-r.left)/r.width*100)+'%')},{passive:true});</script><script>
+(()=>{const el=document.querySelector('.hero-stats');if(el){profile.heroStats.forEach((value,i)=>{if(i){const dot=document.createElement('span');dot.className='dot';dot.textContent='·';dot.setAttribute('aria-hidden','true');el.append(dot)}const span=document.createElement('span');span.textContent=value;el.append(span)})}})();
+</script><aside class="analytics-panel" id="analytics-panel" aria-label="Analytics preferences" hidden><p>Allow optional Google Analytics to help measure portfolio visits and clicks? Analytics is off unless you accept. You can change your choice anytime.</p><div class="analytics-actions"><button type="button" id="analytics-accept">Allow analytics</button><button type="button" id="analytics-decline">No thanks</button></div></aside>
+<script>
+(()=>{
+ const id='G-GCFZYRFV1K',key='portfolio-analytics-choice';
+ const panel=document.getElementById('analytics-panel');
+ let choice=null,started=false;
+ try{choice=localStorage.getItem(key)}catch{}
+ function enable(){
+  window['ga-disable-'+id]=false;
+  if(started)return;
+  started=true;
+  window.dataLayer=window.dataLayer||[];
+  window.gtag=function(){window.dataLayer.push(arguments)};
+  gtag('js',new Date());
+  gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname});
+  const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(script);
+ }
+ window.portfolioEvent=(name,params={})=>{if(choice==='yes'&&started)window.gtag('event',name,params)};
+ function choose(value){choice=value;try{localStorage.setItem(key,value)}catch{};panel.hidden=true;if(value==='yes')enable();else window['ga-disable-'+id]=true;}
+ document.getElementById('analytics-choice').onclick=()=>{panel.hidden=!panel.hidden};
+ document.getElementById('analytics-accept').onclick=()=>choose('yes');
+ document.getElementById('analytics-decline').onclick=()=>choose('no');
+ if(choice==='yes')enable();else if(choice!=='no')panel.hidden=false;
+ document.addEventListener('click',e=>{
+  const a=e.target.closest('a');if(!a)return;
+  if(a.matches('.btn.x'))portfolioEvent('contact_click',{button_position:a.closest('#contact')?'footer':'hero'});
+  else if(a.matches('.video')){const u=new URL(a.href);portfolioEvent('video_click',{video_id:u.searchParams.get('v')||''});}
+  else if(a.matches('.socials a'))portfolioEvent('social_click',{platform:a.getAttribute('aria-label')||'unknown'});
+ });
+})();
+</script></body>
 </html>
